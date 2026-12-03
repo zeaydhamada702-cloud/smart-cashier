@@ -1,25 +1,139 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>كاشير المحل الذكي</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f766e" />
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <style>
-    :root {
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --danger: #dc2626;
-      --warning: #d97706;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    header {
-      background: var(--primary); color: #fff; padding: 14px 16px;
-      display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>كاشير المحل الذكي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<script src="https://unpkg.com/html5-qrcode" onerror="window.__qrErr=1"></script>
+<style>
+:root{--p:#0f766e;--pd:#115e59;--bg:#f1f5f9;--c:#fff;--t:#1e293b;--d:#dc2626;--b:#e2e8f0}
+*{box-sizing:border-box;font-family:system-ui,sans-serif;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);padding-bottom:80px}
+header{background:var(--p);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:9}
+header h1{font-size:18px}
+.badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-size:13px}
+.wrap{padding:14px;max-width:600px;margin:auto}
+.sec{display:none}.sec.on{display:block}
+.card{background:var(--c);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.p{background:var(--p);color:#fff}.d{background:var(--d);color:#fff}
+.o{background:#fff;color:var(--p);border:2px solid var(--p)}.sm{padding:7px 12px;font-size:13px;width:auto}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+input{width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+#reader,#addReader{width:100%;border-radius:12px;overflow:hidden;margin-top:10px;background:#000}
+.ci,.pi{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--b)}
+.pi{border:1px solid var(--b);border-radius:10px;padding:12px;margin-bottom:8px}
+.low{border-color:var(--d);background:#fef2f2}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700}
+.tot{background:#ecfdf5;border:1.5px solid #10b981;border-radius:12px;padding:14px;margin-top:12px;text-align:center}
+.tot h2{color:var(--pd);font-size:24px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid var(--b);z-index:9}
+nav button{flex:1;padding:10px 4px;border:none;background:none;color:#64748b;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--p);background:#f0fdfa}
+#toast{position:fixed;top:65px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:25px;font-size:14px;display:none;z-index:99}
+</style>
+</head>
+<body>
+<header><h1>كاشير المحل الذكي</h1><span class="badge" id="cnt">0 منتج</span></header>
+<div id="toast"></div>
+<div class="wrap">
+  <div id="s-scan" class="sec on">
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <button class="btn p" id="camBtn" onclick="toggleCam()">📷 تشغيل الكاميرا</button>
+        <button class="btn o sm" id="flBtn" onclick="toggleFlash()" style="display:none;padding:12px">🔦 فلاش</button>
+      </div>
+      <div id="reader"></div>
+      <div class="row"><input id="q" placeholder="اكتب اسم المنتج أو الباركود..." oninput="qSearch()"></div>
+      <div id="qRes"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3>🛒 سلة البيع</h3><button class="btn d sm" onclick="clearCart()">مسح السلة</button></div>
+      <div id="cart" style="margin-top:10px"><p style="color:#94a3b8;text-align:center;padding:14px">السلة فارغة</p></div>
+      <div class="tot" id="totBox" style="display:none">
+        <div>الإجمالي</div><h2 id="tot">0 ج.م</h2>
+        <div class="row"><input type="number" id="paid" placeholder="المدفوع..." oninput="calc()"><div id="chg" style="min-width:105px;font-weight:700;color:#0f766e">الباقي: 0</div></div>
+        <button class="btn p" style="margin-top:10px" onclick="sell()">✅ إتمام البيع</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="s-add" class="sec">
+    <div class="card">
+      <h3>➕ إضافة أو تعديل منتج</h3>
+      <label>رقم الباركود</label>
+      <div class="row" style="margin-top:0"><input id="bc" placeholder="امسح أو اكتب الرقم..."><button class="btn o sm" onclick="scanAdd()">📷</button></div>
+      <div id="addReader"></div>
+      <label>اسم المنتج</label><input id="nm" placeholder="مثال: كلور أبيض 1 لتر">
+      <div class="row">
+        <div style="flex:1"><label>السعر (ج.م)</label><input type="number" id="pr" step="0.5" placeholder="0"></div>
+        <div style="flex:1"><label>المخزون</label><input type="number" id="st" value="10"></div>
+      </div>
+      <label>تنبيه النقص عند:</label><input type="number" id="mn" value="3">
+      <button class="btn p" style="margin-top:14px" onclick="saveP()">💾 حفظ المنتج</button>
+    </div>
+  </div>
+
+  <div id="s-prod" class="sec">
+    <div class="card"><input id="flt" placeholder="🔍 ابحث في المنتجات..." oninput="drawP()"><div id="pList" style="margin-top:12px"></div></div>
+    <div class="card">
+      <h3>💾 النسخ الاحتياطي</h3>
+      <div class="row">
+        <button class="btn p sm" style="flex:1" onclick="expD()">📤 حفظ نسخة</button>
+        <label class="btn o sm" style="flex:1;text-align:center;margin:0">📥 استرجاع<input type="file" accept=".json" onchange="impD(event)" style="display:none"></label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="on" onclick="tab('scan',this)"><span>📷</span>مسح وبيع</button>
+  <button onclick="tab('add',this)"><span>➕</span>إضافة</button>
+  <button onclick="tab('prod',this)"><span>📦</span>المنتجات</button>
+</nav>
+
+<script>
+if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{})}
+let P=[];try{P=JSON.parse(localStorage.getItem("sc_products")||"[]");if(!Array.isArray(P))P=[]}catch(e){P=[]}
+let C=[],qr=null,aQr=null,scanOn=0,fl=0,lastT=0;
+const $=id=>document.getElementById(id),save=()=>localStorage.setItem("sc_products",JSON.stringify(P));
+const badge=()=>$("cnt").textContent=P.length+" منتج";
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2000)}
+function beep(){try{const x=new(window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),g=x.createGain();o.frequency.value=1000;g.gain.value=.2;o.connect(g);g.connect(x.destination);o.start();o.stop(x.currentTime+.12)}catch(e){}}
+async function tab(n,b){if(scanOn)await toggleCam();if(aQr){try{await aQr.stop()}catch(e){}aQr=null}document.querySelectorAll(".sec").forEach(s=>s.classList.remove("on"));document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));$("s-"+n).classList.add("on");b.classList.add("on");if(n==="prod")drawP()}
+async function toggleCam(){
+  if(window.__qrErr||!window.Html5Qrcode)return alert("مكتبة الباركود تحتاج إنترنت في أول تحميل");
+  if(!scanOn){
+    qr=new Html5Qrcode("reader");
+    try{await qr.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:150}},c=>{const t=Date.now();if(t-lastT<1500)return;lastT=t;beep();onCode(c)});scanOn=1;$("camBtn").textContent="⏹ إيقاف الكاميرا";$("camBtn").className="btn d";$("flBtn").style.display="block"}catch(e){alert("تعذر تشغيل الكاميرا")}
+  }else{try{await qr.stop()}catch(e){}scanOn=0;fl=0;$("camBtn").textContent="📷 تشغيل الكاميرا";$("camBtn").className="btn p";$("flBtn").style.display="none"}
+}
+async function toggleFlash(){if(!qr||!scanOn)return;try{fl=!fl;await qr.applyVideoConstraints({advanced:[{torch:fl}]});$("flBtn").style.background=fl?"#fef08a":"#fff"}catch(e){toast("الفلاش غير مدعوم")}}
+function onCode(c){const p=P.find(x=>x.barcode===c);if(p){addC(p);toast("أُضيف: "+p.name)}else if(confirm("باركود ("+c+") غير مسجل، إضافته؟")){tab("add",document.querySelectorAll("nav button")[1]);$("bc").value=c;$("nm").focus()}}
+function qSearch(){const v=$("q").value.trim().toLowerCase(),r=$("qRes");if(!v)return r.innerHTML="";r.innerHTML=P.filter(p=>p.name.toLowerCase().includes(v)||p.barcode.includes(v)).map(p=>`<div class="pi" onclick='addC(${JSON.stringify(p)});$("q").value="";$("qRes").innerHTML=""'><div><b>${p.name}</b><br><small style="color:#64748b">${p.barcode}</small></div><b style="color:#0f766e">${p.price} ج.م ➕</b></div>`).join("")}
+function addC(p){const f=C.find(x=>x.barcode===p.barcode);if(f)f.qty++;else C.push({...p,qty:1});drawC()}
+function chQty(i,d){C[i].qty+=d;if(C[i].qty<=0)C.splice(i,1);drawC()}
+function clearCart(){C=[];$("paid").value="";drawC()}
+function drawC(){
+  const l=$("cart"),tb=$("totBox");
+  if(!C.length){l.innerHTML='<p style="color:#94a3b8;text-align:center;padding:14px">السلة فارغة</p>';tb.style.display="none";return}
+  let s=0;l.innerHTML=C.map((x,i)=>{const u=x.price*x.qty;s+=u;return`<div class="ci"><div><b>${x.name}</b><div style="font-size:13px;color:#64748b">${x.price} × ${x.qty} = <b>${u} ج.م</b></div></div><div class="qty"><button onclick="chQty(${i},-1)">-</button><span>${x.qty}</span><button onclick="chQty(${i},1)">+</button></div></div>`}).join("");
+  tb.style.display="block";$("tot").textContent=s+" ج.م";calc()
+}
+function calc(){const s=C.reduce((a,b)=>a+b.price*b.qty,0),pa=parseFloat($("paid").value)||0;$("chg").textContent=pa>0?"الباقي: "+(pa>=s?pa-s:0)+" ج.م":"الباقي: 0"}
+function sell(){C.forEach(x=>{const p=P.find(z=>z.barcode===x.barcode);if(p)p.stock=Math.max(0,(p.stock||0)-x.qty)});save();beep();toast("✅ تم البيع");clearCart()}
+async function scanAdd(){if(window.__qrErr||!window.Html5Qrcode)return alert("مكتبة الباركود غير متاحة حالياً");if(aQr){try{await aQr.stop()}catch(e){}aQr=null;return}aQr=new Html5Qrcode("addReader");aQr.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:120}},async c=>{beep();$("bc").value=c;try{await aQr.stop()}catch(e){}aQr=null}).catch(()=>alert("تعذر فتح الكاميرا"))}
+function saveP(){const barcode=$("bc").value.trim()||String(Date.now()),name=$("nm").value.trim(),price=parseFloat($("pr").value),stock=parseInt($("st").value)||0,minStock=parseInt($("mn").value)||3;if(!name||isNaN(price))return alert("اكتب الاسم والسعر");const i=P.findIndex(x=>x.barcode===barcode);if(i>-1)P[i]={barcode,name,price,stock,minStock};else P.push({barcode,name,price,stock,minStock});save();badge();toast("💾 تم الحفظ");$("bc").value=$("nm").value=$("pr").value=""}
+function drawP(){const v=$("flt").value.trim().toLowerCase(),l=$("pList"),f=P.filter(p=>p.name.toLowerCase().includes(v)||p.barcode.includes(v));if(!f.length)return l.innerHTML='<p style="text-align:center;color:#94a3b8">لا توجد منتجات</p>';l.innerHTML=f.map(p=>{const low=(p.stock||0)<=(p.minStock||3);return`<div class="pi ${low?"low":""}"><div><b>${p.name}</b> <span style="color:#0f766e;font-weight:700">(${p.price} ج.م)</span><div style="font-size:12px;color:#64748b">باركود: ${p.barcode} | المتبقي: <b>${p.stock??0}</b></div>${low?'<div style="color:#dc2626;font-size:12px;font-weight:700">⚠️ المخزون منخفض</div>':""}</div><div style="display:flex;gap:6px"><button class="btn o sm" onclick="editP('${p.barcode}')">✏️</button><button class="btn d sm" onclick="delP('${p.barcode}')">🗑️</button></div></div>`}).join("")}
+function editP(b){const p=P.find(x=>x.barcode===b);if(!p)return;tab("add",document.querySelectorAll("nav button")[1]);$("bc").value=p.barcode;$("nm").value=p.name;$("pr").value=p.price;$("st").value=p.stock??0;$("mn").value=p.minStock??3}
+function delP(b){if(!confirm("حذف المنتج؟"))return;P=P.filter(x=>x.barcode!==b);save();badge();drawP()}
+function expD(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(P,null,2)],{type:"application/json"}));a.download="cashier-backup-"+new Date().toISOString().slice(0,10)+".json";a.click()}
+function impD(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(Array.isArray(d)){P=d;save();badge();drawP();toast("✅ تم الاسترجاع")}}catch(x){alert("ملف غير صالح")}};r.readAsText(f)}
+badge();
+</script>
+</body>
+</html>
